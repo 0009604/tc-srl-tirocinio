@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2563EB">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="TC Tirocinio">
+  <title>TC Tirocinio · Autoregolazione</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: '#1E293B',
+            brand: { DEFAULT: '#2563EB', soft: '#3B82F6' }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body { -webkit-tap-highlight-color: transparent; background: #F8FAFC; }
+    .card {
+      background: #ffffff;
+      border-radius: 1rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+    .likert-btn[aria-checked="true"],
+    .autonomia-btn[aria-checked="true"] {
+      background: #2563EB; color: #ffffff; border-color: #2563EB;
+    }
+    .choice-btn[aria-checked="true"] {
+      background: #EFF6FF; color: #1D4ED8; border-color: #2563EB;
+    }
+    .phase-btn[aria-checked="true"] {
+      background: #ffffff; color: #2563EB; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+    }
+    .nav-btn[aria-current="page"] { color: #2563EB; }
+    .nav-btn[aria-current="page"] .nav-dot { opacity: 1; }
+    .nav-dot { opacity: 0; }
+    .safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem); }
+    .safe-top { padding-top: env(safe-area-inset-top, 0px); }
+    .toast-enter { animation: toastIn .25s ease-out; }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    textarea, input, select { font-size: 16px; } /* evita zoom automatico su iOS */
+  </style>
+</head>
+
+<body class="text-ink antialiased min-h-screen pb-28">
+
+  <!-- ============ MODALE: CONSENSO + ID ANONIMO ============ -->
+  <div id="idModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-5">
+    <div class="card w-full max-w-sm p-6">
+      <div class="mb-4">
+        <h2 class="text-xl font-semibold">Benvenuto/a</h2>
+        <p class="text-sm text-slate-500 mt-1">
+          Inserisci il tuo <strong>Codice ID Anonimo</strong>: una lettera (iniziale del nome di tua madre)
+          seguita da 4 cifre (mese di nascita a 2 cifre + ultime 2 cifre del cellulare). Esempio: <span class="font-mono">M0589</span>
+        </p>
+      </div>
+
+      <label for="anonIdInput" class="block text-sm font-medium mb-1">Codice ID</label>
+      <input id="anonIdInput" type="text" maxlength="5" autocomplete="off" autocapitalize="characters"
+             placeholder="M0589"
+             class="w-full rounded-xl border border-slate-200 px-4 py-3 font-mono tracking-widest uppercase focus:outline-none focus:ring-2 focus:ring-brand">
+      <p id="idError" class="text-sm text-red-600 mt-2 hidden">Formato non valido: una lettera seguita da 4 cifre.</p>
+
+      <label class="flex items-start gap-3 mt-5 text-sm text-slate-600">
+        <input id="consentCheck" type="checkbox" class="mt-1 h-4 w-4 accent-blue-600">
+        <span>Ho letto l'informativa e acconsento al trattamento anonimo dei dati per la ricerca.</span>
+      </label>
+
+      <button id="idSaveBtn"
+              class="mt-5 w-full rounded-xl bg-brand text-white font-semibold py-3 active:scale-[0.99] transition">
+        Continua
+      </button>
+    </div>
+  </div>
+
+  <!-- ============ HEADER ============ -->
+  <header class="safe-top sticky top-0 z-30 bg-[#F8FAFC]/90 backdrop-blur border-b border-slate-200/70">
+    <div class="max-w-xl mx-auto px-5 py-3 flex items-center justify-between">
+      <div>
+        <p class="text-xs uppercase tracking-wider text-slate-400">Tirocinio TC</p>
+        <h1 class="text-base font-semibold">Autoregolazione</h1>
+      </div>
+      <button id="changeIdBtn" class="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm shadow-sm border border-slate-200">
+        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+        <span id="idChip" class="font-mono">----</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============ CONTENUTO ============ -->
+  <main class="max-w-xl mx-auto px-5 pt-5 space-y-5">
+
+    <!-- ---------- SCHEDA 1: QUESTIONARIO SRL ---------- -->
+    <section id="tab-questionario" class="tab-section space-y-4">
+      <div class="card p-5">
+        <h2 class="text-lg font-semibold">Questionario SRL</h2>
+        <p class="text-sm text-slate-500 mt-1">Indica quanto sei d'accordo con ciascuna affermazione.</p>
+
+        <div class="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1" role="radiogroup" aria-label="Fase">
+          <button type="button" data-phase="PRE" role="radio" aria-checked="true"
+                  class="phase-btn rounded-lg py-2 text-sm font-medium transition">
+            Pre-Tirocinio
+          </button>
+          <button type="button" data-phase="POST" role="radio" aria-checked="false"
+                  class="phase-btn rounded-lg py-2 text-sm font-medium transition">
+            Post-Tirocinio
+          </button>
+        </div>
+      </div>
+
+      <div id="itemsContainer" class="space-y-3"></div>
+
+      <div class="card p-5">
+        <div class="flex justify-between text-xs text-slate-400 mb-3">
+          <span>1 = Per nulla d'accordo</span><span>5 = Completamente d'accordo</span>
+        </div>
+        <button id="submitQuestionario"
+                class="w-full rounded-xl bg-brand text-white font-semibold py-3 shadow-sm active:scale-[0.99] transition">
+          Invia questionario
+        </button>
+      </div>
+    </section>
+
+    <!-- ---------- SCHEDA 2: LOG DUBBIO TC ---------- -->
+    <section id="tab-dubbi" class="tab-section space-y-4 hidden">
+      <div class="card p-5">
+        <h2 class="text-lg font-semibold">Log Dubbio TC</h2>
+        <p class="text-sm text-slate-500 mt-1">Registra rapidamente un dubbio incontrato in sala.</p>
+      </div>
+
+      <form id="formDubbi" class="card p-5 space-y-5" novalidate>
+        <div>
+          <label for="dubbioEsame" class="block text-sm font-medium mb-1.5">Tipo di esame</label>
+          <select id="dubbioEsame" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand">
+            <option value="">Seleziona…</option>
+            <option>TC Encefalo</option>
+            <option>TC Addome</option>
+            <option>Angio-TC</option>
+            <option>TC Torace</option>
+            <option>Altro</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="dubbioCategoria" class="block text-sm font-medium mb-1.5">Categoria del dubbio</label>
+          <select id="dubbioCategoria" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand">
+            <option value="">Seleziona…</option>
+            <option>Parametri Tecnici/Dose</option>
+            <option>Mezzo di Contrasto</option>
+            <option>Anatomia Sezionale</option>
+            <option>Artefatti</option>
+            <option>Gestione Paziente</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="dubbioDescrizione" class="block text-sm font-medium mb-1.5">Descrizione del dubbio</label>
+          <textarea id="dubbioDescrizione" rows="4" placeholder="Descrivi brevemente il dubbio…"
+                    class="w-full rounded-xl border border-slate-200 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand"></textarea>
+        </div>
+
+        <div>
+          <p class="text-sm font-medium mb-1.5">Hai provato a ragionare su una soluzione prima di chiedere al tutor?</p>
+          <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tentativo di soluzione">
+            <button type="button" data-tentativo="SI" role="radio" aria-checked="false"
+                    class="tentativo-btn choice-btn rounded-xl border border-slate-200 py-2.5 font-medium transition">Sì</button>
+            <button type="button" data-tentativo="NO" role="radio" aria-checked="false"
+                    class="tentativo-btn choice-btn rounded-xl border border-slate-200 py-2.5 font-medium transition">No</button>
+          </div>
+          <div id="soluzioneWrap" class="hidden mt-3">
+            <label for="dubbioSoluzione" class="block text-sm font-medium mb-1.5">Quale soluzione hai tentato?</label>
+            <textarea id="dubbioSoluzione" rows="3" placeholder="Breve descrizione della tua ipotesi…"
+                      class="w-full rounded-xl border border-slate-200 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand"></textarea>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full rounded-xl bg-brand text-white font-semibold py-3 shadow-sm active:scale-[0.99] transition">
+          Salva dubbio
+        </button>
+      </form>
+    </section>
+
+    <!-- ---------- SCHEDA 3: DIARIO SETTIMANALE ---------- -->
+    <section id="tab-diario" class="tab-section space-y-4 hidden">
+      <div class="card p-5">
+        <h2 class="text-lg font-semibold">Diario Settimanale</h2>
+        <p class="text-sm text-slate-500 mt-1">Riflessione di fine settimana sul tuo percorso di tirocinio.</p>
+      </div>
+
+      <form id="formDiario" class="card p-5 space-y-5" novalidate>
+        <div>
+          <label for="diarioSettimana" class="block text-sm font-medium mb-1.5">Settimana di tirocinio</label>
+          <select id="diarioSettimana" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand">
+            <option value="">Seleziona…</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="diarioComplessa" class="block text-sm font-medium mb-1.5">Qual è stata la procedura più complessa della settimana e perché?</label>
+          <textarea id="diarioComplessa" rows="3" class="w-full rounded-xl border border-slate-200 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand"></textarea>
+        </div>
+
+        <div>
+          <p class="text-sm font-medium mb-1.5">Come valuti la tua autonomia rispetto alla settimana scorsa?</p>
+          <div class="grid grid-cols-5 gap-2" role="radiogroup" aria-label="Autonomia">
+            <button type="button" data-autonomia="1" role="radio" aria-checked="false" class="autonomia-btn choice-btn rounded-xl border border-slate-200 py-2.5 font-semibold transition">1</button>
+            <button type="button" data-autonomia="2" role="radio" aria-checked="false" class="autonomia-btn choice-btn rounded-xl border border-slate-200 py-2.5 font-semibold transition">2</button>
+            <button type="button" data-autonomia="3" role="radio" aria-checked="false" class="autonomia-btn choice-btn rounded-xl border border-slate-200 py-2.5 font-semibold transition">3</button>
+            <button type="button" data-autonomia="4" role="radio" aria-checked="false" class="autonomia-btn choice-btn rounded-xl border border-slate-200 py-2.5 font-semibold transition">4</button>
+            <button type="button" data-autonomia="5" role="radio" aria-checked="false" class="autonomia-btn choice-btn rounded-xl border border-slate-200 py-2.5 font-semibold transition">5</button>
+          </div>
+          <div class="flex justify-between text-xs text-slate-400 mt-1.5">
+            <span>Molto minore</span><span>Molto maggiore</span>
+          </div>
+        </div>
+
+        <div>
+          <label for="diarioPiano" class="block text-sm font-medium mb-1.5">Piano per la prossima settimana</label>
+          <p class="text-xs text-slate-500 mb-2">Formato If-Then: <em>"Se mi troverò in difficoltà su X, farò Y."</em></p>
+          <textarea id="diarioPiano" rows="3" placeholder="Se mi troverò in difficoltà su…, allora farò…"
+                    class="w-full rounded-xl border border-slate-200 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand"></textarea>
+        </div>
+
+        <button type="submit" class="w-full rounded-xl bg-brand text-white font-semibold py-3 shadow-sm active:scale-[0.99] transition">
+          Salva riflessione
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <!-- ============ BOTTOM NAVIGATION ============ -->
+  <nav class="safe-bottom fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200">
+    <div class="max-w-xl mx-auto grid grid-cols-3">
+      <button class="nav-btn flex flex-col items-center gap-1 py-2.5 text-slate-400 transition" data-target="tab-questionario" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
+          <rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h6"/>
+        </svg>
+        <span class="text-[11px] font-medium">Questionario</span>
+        <span class="nav-dot h-1 w-1 rounded-full bg-brand"></span>
+      </button>
+      <button class="nav-btn flex flex-col items-center gap-1 py-2.5 text-slate-400 transition" data-target="tab-dubbi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
+          <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>
+        </svg>
+        <span class="text-[11px] font-medium">Log Dubbi</span>
+        <span class="nav-dot h-1 w-1 rounded-full bg-brand"></span>
+      </button>
+      <button class="nav-btn flex flex-col items-center gap-1 py-2.5 text-slate-400 transition" data-target="tab-diario">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+        </svg>
+        <span class="text-[11px] font-medium">Diario</span>
+        <span class="nav-dot h-1 w-1 rounded-full bg-brand"></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ============ TOAST ============ -->
+  <div id="toastContainer" class="fixed top-4 inset-x-0 z-[60] flex flex-col items-center gap-2 pointer-events-none safe-top"></div>
+
+<script>
+/* =========================================================
+   CONFIGURAZIONE
+   Incolla qui l'URL della Web App di Google Apps Script
+   (termina con /exec)
+   ========================================================= */
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyCaT3O-CvauKJfOJ9RejDvAO4zknl7gd9efWIifC5I1lovq98jvfZA1UVD2V1_6xot/exec';
+
+const STORAGE = {
+  id: 'tc_srl_id',
+  consent: 'tc_srl_consent',
+  queue: 'tc_srl_queue'   // invii non riusciti, ritentati automaticamente
+};
+
+/* =========================================================
+   UTILITY
+   ========================================================= */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+function toast(message, type = 'success') {
+  const colors = {
+    success: 'bg-emerald-600',
+    warn: 'bg-amber-500',
+    error: 'bg-red-600'
+  };
+  const el = document.createElement('div');
+  el.className = `toast-enter pointer-events-auto max-w-sm mx-4 rounded-xl px-4 py-3 text-sm text-white shadow-lg ${colors[type]}`;
+  el.textContent = message;
+  $('#toastContainer').appendChild(el);
+  setTimeout(() => {
+    el.style.transition = 'opacity .3s';
+    el.style.opacity = '0';
+    setTimeout(() => el.remove(), 300);
+  }, 3000);
+}
+
+function setChoice(buttons, selected) {
+  buttons.forEach(b => b.setAttribute('aria-checked', String(b === selected)));
+}
+
+/* =========================================================
+   ID ANONIMO + CONSENSO
+   ========================================================= */
+const ID_REGEX = /^[A-Z][0-9]{4}$/;
+
+function getId() { return localStorage.getItem(STORAGE.id) || ''; }
+
+function openIdModal() {
+  const modal = $('#idModal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  $('#anonIdInput').value = getId();
+  $('#consentCheck').checked = localStorage.getItem(STORAGE.consent) === 'true';
+}
+
+function closeIdModal() {
+  const modal = $('#idModal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+function refreshIdChip() {
+  $('#idChip').textContent = getId() || '----';
+}
+
+$('#idSaveBtn').addEventListener('click', () => {
+  const value = $('#anonIdInput').value.trim().toUpperCase();
+  const consent = $('#consentCheck').checked;
+  const errorEl = $('#idError');
+
+  if (!ID_REGEX.test(value)) {
+    errorEl.classList.remove('hidden');
+    return;
+  }
+  if (!consent) {
+    toast('Per continuare è necessario accettare l\'informativa.', 'warn');
+    return;
+  }
+  errorEl.classList.add('hidden');
+  localStorage.setItem(STORAGE.id, value);
+  localStorage.setItem(STORAGE.consent, 'true');
+  refreshIdChip();
+  closeIdModal();
+  toast(`Benvenuto/a, ID ${value} attivo.`);
+  flushQueue();
+});
+
+$('#changeIdBtn').addEventListener('click', openIdModal);
+
+/* =========================================================
+   NAVIGAZIONE A TAB
+   ========================================================= */
+$$('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    $$('.tab-section').forEach(s => s.classList.add('hidden'));
+    $('#' + btn.dataset.target).classList.remove('hidden');
+    $$('.nav-btn').forEach(b => {
+      const active = b === btn;
+      b.setAttribute('aria-current', active ? 'page' : 'false');
+      b.classList.toggle('text-brand', active);
+      b.classList.toggle('text-slate-400', !active);
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
+/* =========================================================
+   INVIO DATI + CODA OFFLINE
+   ========================================================= */
+function loadQueue() {
+  try { return JSON.parse(localStorage.getItem(STORAGE.queue)) || []; }
+  catch { return []; }
+}
+function saveQueue(q) { localStorage.setItem(STORAGE.queue, JSON.stringify(q)); }
+
+async function postPayload(payload) {
+  const res = await fetch(SCRIPT_URL, {
+    method: 'POST',
+    // text/plain evita la richiesta di preflight CORS, non supportata da Apps Script
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.error || 'Errore server');
+  return json;
+}
+
+async function inviaDati(tipo, dati) {
+  if (!SCRIPT_URL || SCRIPT_URL.startsWith('INCOLLA')) {
+    toast('URL del server non configurato.', 'error');
+    return false;
+  }
+  const payload = {
+    tipo,
+    id: getId(),
+    timestamp: new Date().toISOString(),
+    dati
+  };
+
+  if (!navigator.onLine) {
+    queuePayload(payload);
+    return true;
+  }
+
+  try {
+    await postPayload(payload);
+    toast('Risposta salvata con successo!');
+    return true;
+  } catch (err) {
+    console.warn('Invio fallito, salvo in coda:', err);
+    queuePayload(payload);
+    return true;
+  }
+}
+
+function queuePayload(payload) {
+  const q = loadQueue();
+  q.push(payload);
+  saveQueue(q);
+  toast('Nessuna connessione: salvato sul dispositivo, invio automatico appena possibile.', 'warn');
+}
+
+async function flushQueue() {
+  const q = loadQueue();
+  if (!q.length || !navigator.onLine || !getId()) return;
+
+  const rimanenti = [];
+  for (const p of q) {
+    try { await postPayload(p); }
+    catch { rimanenti.push(p); }
+  }
+  saveQueue(rimanenti);
+  const inviati = q.length - rimanenti.length;
+  if (inviati > 0) toast(`${inviati} risposta/e in attesa inviate correttamente.`);
+}
+
+window.addEventListener('online', flushQueue);
+
+/* =========================================================
+   SCHEDA 1: QUESTIONARIO SRL
+   Gli item sono SEGNAPOSTO: sostituiscili con gli item
+   della scala validata usata nella tesi.
+   Ordine: 5 item per fattore.
+   ========================================================= */
+const FATTORI = ['Implementation', 'Independence', 'Accomplishment', 'Inquisitiveness'];
+
+const ITEMS = [
+  // Implementation (Q1–Q5)
+  'Pianifico in anticipo le attività da svolgere in reparto.',
+  'Stabilisco obiettivi chiari per ogni turno di tirocinio.',
+  'Organizzo il mio tempo per completare le procedure assegnate.',
+  'Metto in atto le strategie che ho studiato per affrontare i compiti.',
+  'Verifico se le strategie adottate stanno funzionando.',
+  // Independence (Q6–Q10)
+  'Cerco di risolvere autonomamente i problemi prima di chiedere aiuto.',
+  'Mi assumo la responsabilità del mio apprendimento in sala TC.',
+  'Riesco a lavorare bene anche quando il tutor non è presente.',
+  'Scelgo come studiare in base alle mie esigenze.',
+  'Valuto criticamente le mie prestazioni senza aspettare un giudizio esterno.',
+  // Accomplishment (Q11–Q15)
+  'Mi impegno a completare le attività anche quando sono difficili.',
+  'Non mi scoraggio di fronte agli errori tecnici.',
+  'Ritengo di poter raggiungere gli obiettivi del tirocinio.',
+  'Mantengo la concentrazione durante procedure lunghe o complesse.',
+  'Riprendo con determinazione i compiti non riusciti.',
+  // Inquisitiveness (Q16–Q20)
+  'Mi pongo domande sul perché di una scelta di protocollo.',
+  'Approfondisco autonomamente gli argomenti che non conosco.',
+  'Cerco di capire le ragioni anatomiche alla base delle immagini.',
+  'Ricerco fonti aggiuntive quando ho un dubbio clinico o tecnico.',
+  'Sono curioso/a di capire come funzionano le apparecchiature TC.'
+];
+
+const LIKERT_LABELS = ['1', '2', '3', '4', '5'];
+let faseCorrente = 'PRE';
+let risposte = new Array(ITEMS.length).fill(null);
+
+function renderQuestionario() {
+  const container = $('#itemsContainer');
+  container.innerHTML = '';
+
+  ITEMS.forEach((testo, i) => {
+    const fattore = FATTORI[Math.floor(i / 5)];
+    const card = document.createElement('div');
+    card.className = 'card p-5';
+    card.innerHTML = `
+      <p class="text-[11px] uppercase tracking-wider text-brand font-semibold">${fattore}</p>
+      <p class="font-medium mt-1 mb-4 leading-snug">${i + 1}. ${testo}</p>
+      <div class="grid grid-cols-5 gap-2" role="radiogroup" aria-label="Domanda ${i + 1}">
+        ${LIKERT_LABELS.map((l, v) => `
+          <button type="button" role="radio" aria-checked="${risposte[i] === v + 1}"
+                  data-q="${i}" data-val="${v + 1}"
+                  class="likert-btn choice-btn rounded-xl border border-slate-200 py-2.5 text-sm font-semibold transition">
+            ${l}
+          </button>`).join('')}
+      </div>`;
+    container.appendChild(card);
+  });
+}
+
+$('#itemsContainer').addEventListener('click', e => {
+  const btn = e.target.closest('.likert-btn');
+  if (!btn) return;
+  const q = Number(btn.dataset.q);
+  const val = Number(btn.dataset.val);
+  risposte[q] = val;
+  setChoice($$(`.likert-btn[data-q="${q}"]`), btn);
+});
+
+$$('.phase-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    faseCorrente = btn.dataset.phase;
+    setChoice($$('.phase-btn'), btn);
+    risposte = new Array(ITEMS.length).fill(null); // reset per evitare mix PRE/POST
+    renderQuestionario();
+  });
+});
+
+$('#submitQuestionario').addEventListener('click', async () => {
+  const mancanti = risposte.filter(r => r === null).length;
+  if (mancanti > 0) {
+    toast(`Rispondi a tutte le domande (mancanti: ${mancanti}).`, 'warn');
+    const primo = risposte.findIndex(r => r === null);
+    $(`#itemsContainer .card:nth-child(${primo + 1})`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
+  const ok = await inviaDati('questionario', {
+    fase: faseCorrente,
+    risposte: [...risposte]
+  });
+
+  if (ok) {
+    risposte = new Array(ITEMS.length).fill(null);
+    renderQuestionario();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+});
+
+/* =========================================================
+   SCHEDA 2: LOG DUBBIO TC
+   ========================================================= */
+let tentativoSelezionato = null;
+
+$$('.tentativo-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    tentativoSelezionato = btn.dataset.tentativo;
+    setChoice($$('.tentativo-btn'), btn);
+    $('#soluzioneWrap').classList.toggle('hidden', tentativoSelezionato !== 'SI');
+  });
+});
+
+$('#formDubbi').addEventListener('submit', async e => {
+  e.preventDefault();
+  const esame = $('#dubbioEsame').value;
+  const categoria = $('#dubbioCategoria').value;
+  const descrizione = $('#dubbioDescrizione').value.trim();
+  const soluzione = $('#dubbioSoluzione').value.trim();
+
+  if (!esame || !categoria || !descrizione || !tentativoSelezionato) {
+    toast('Compila tutti i campi obbligatori.', 'warn');
+    return;
+  }
+
+  const ok = await inviaDati('dubbio', {
+    tipoEsame: esame,
+    categoria,
+    descrizione,
+    tentativoSoluzione: tentativoSelezionato,
+    soluzioneTentata: tentativoSelezionato === 'SI' ? soluzione : ''
+  });
+
+  if (ok) {
+    e.target.reset();
+    tentativoSelezionato = null;
+    setChoice($$('.tentativo-btn'), null);
+    $('#soluzioneWrap').classList.add('hidden');
+  }
+});
+
+/* =========================================================
+   SCHEDA 3: DIARIO SETTIMANALE
+   ========================================================= */
+let autonomiaSelezionata = null;
+
+// Popola il menu delle settimane (1–10) senza document.write
+(function popolaSettimane() {
+  const select = $('#diarioSettimana');
+  for (let i = 1; i <= 10; i++) {
+    const opt = document.createElement('option');
+    opt.value = String(i);
+    opt.textContent = `Settimana ${i}`;
+    select.appendChild(opt);
+  }
+})();
+
+$$('.autonomia-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    autonomiaSelezionata = Number(btn.dataset.autonomia);
+    setChoice($$('.autonomia-btn'), btn);
+  });
+});
+
+$('#formDiario').addEventListener('submit', async e => {
+  e.preventDefault();
+  const settimana = $('#diarioSettimana').value;
+  const complessa = $('#diarioComplessa').value.trim();
+  const piano = $('#diarioPiano').value.trim();
+
+  if (!settimana || !complessa || !autonomiaSelezionata || !piano) {
+    toast('Compila tutti i campi per completare la riflessione.', 'warn');
+    return;
+  }
+
+  const ok = await inviaDati('diario', {
+    settimana: Number(settimana),
+    proceduraComplessa: complessa,
+    autonomiaVsSettimanaScorsa: autonomiaSelezionata,
+    pianoIfThen: piano
+  });
+
+  if (ok) {
+    e.target.reset();
+    autonomiaSelezionata = null;
+    setChoice($$('.autonomia-btn'), null);
+  }
+});
+
+/* =========================================================
+   AVVIO
+   ========================================================= */
+(function init() {
+  renderQuestionario();
+  refreshIdChip();
+  if (!getId() || localStorage.getItem(STORAGE.consent) !== 'true') {
+    openIdModal();
+  } else {
+    flushQueue();
+  }
+})();
+</script>
+</body>
+</html>
