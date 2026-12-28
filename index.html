@@ -171,12 +171,28 @@
           <label for="dubbioCategoria" class="block text-sm font-medium mb-1.5">Categoria del dubbio</label>
           <select id="dubbioCategoria" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand">
             <option value="">Seleziona…</option>
-            <option>Parametri Tecnici/Dose</option>
-            <option>Mezzo di Contrasto</option>
-            <option>Anatomia Sezionale</option>
+            <option>Gestione e preparazione del paziente</option>
+            <option>Preparazione della sala e dell&#39;iniettore</option>
+            <option>Parametri di scansione</option>
+            <option>Somministrazione e timing di m.d.c.</option>
+            <option>Anatomia radiologica</option>
             <option>Artefatti</option>
-            <option>Gestione Paziente</option>
+            <option>Ricostruzioni delle immagini e post-processing</option>
           </select>
+        </div>
+        <div>
+          <label for="dubbioBloom" class="block text-sm font-medium mb-1.5">Tipo di domanda</label>
+          <p class="text-xs text-slate-500 mb-2">Scegli il verbo che descrive meglio la tua domanda.</p>
+          <select id="dubbioBloom" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand">
+            <option value="">Seleziona…</option>
+            <option value="1">Ricordare</option>
+            <option value="2">Capire</option>
+            <option value="3">Applicare</option>
+            <option value="4">Analizzare</option>
+            <option value="5">Valutare</option>
+            <option value="6">Creare</option>
+          </select>
+          <p id="bloomHint" class="text-sm text-slate-600 mt-2 leading-relaxed"></p>
         </div>
 
         <div>
@@ -761,6 +777,18 @@ $$('.tentativo-btn').forEach(btn => {
   });
 });
 
+const BLOOM_ESEMPI = {
+  1: 'Ricordare: “Qual è il protocollo per…?”',
+  2: 'Capire: “Perché si usa…?” · “Cosa significa…?”',
+  3: 'Applicare: “Come imposto…?” · “Quali step eseguo per…?”',
+  4: 'Analizzare: “Quali differenze ci sono tra…?” · “Perché questo protocollo e non un altro?”',
+  5: 'Valutare: “È corretta la scelta di…?” · “Quale opzione è migliore?”',
+  6: 'Creare: “Se cambiassi X, cosa otterrei?” · “Come progetterei…?”'
+};
+$('#dubbioBloom').addEventListener('change', e => {
+  $('#bloomHint').textContent = e.target.value ? 'Esempi: ' + BLOOM_ESEMPI[e.target.value] : '';
+});
+
 $$('.ris-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     risoluzione = btn.dataset.ris;
@@ -773,11 +801,12 @@ $('#formDomande').addEventListener('submit', async e => {
   e.preventDefault();
   const esame = $('#dubbioEsame').value;
   const categoria = $('#dubbioCategoria').value;
+  const bloom = $('#dubbioBloom').value;
   const descrizione = $('#dubbioDescrizione').value.trim();
   const soluzione = $('#dubbioSoluzione').value.trim();
   const altro = $('#risAltro').value.trim();
 
-  if (!esame || !categoria || !descrizione || !tentativo || !risoluzione) {
+  if (!esame || !categoria || !bloom || !descrizione || !tentativo || !risoluzione) {
     toast('Compila tutti i campi obbligatori.', 'warn');
     return;
   }
@@ -793,7 +822,8 @@ $('#formDomande').addEventListener('submit', async e => {
     tentativoSoluzione: tentativo,
     soluzioneTentata: tentativo === 'SI' ? soluzione : '',
     risoluzione: Number(risoluzione),
-    risoluzioneAltro: risoluzione === '4' ? altro : ''
+    risoluzioneAltro: risoluzione === '4' ? altro : '',
+    livelloBloomDichiarato: Number(bloom)
   });
 
   if (ok) {
@@ -804,6 +834,7 @@ $('#formDomande').addEventListener('submit', async e => {
     setChoice($$('.ris-btn'), null);
     $('#soluzioneWrap').classList.add('hidden');
     $('#altroWrap').classList.add('hidden');
+    $('#bloomHint').textContent = '';
   }
 });
 
