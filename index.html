@@ -70,7 +70,7 @@
       <input id="anonIdInput" type="text" maxlength="5" autocomplete="off" autocapitalize="characters"
              placeholder="M0589"
              class="w-full rounded-xl border border-slate-200 px-4 py-3 font-mono tracking-widest uppercase focus:outline-none focus:ring-2 focus:ring-brand">
-      <p id="idError" class="text-sm text-red-600 mt-2 hidden">Formato non valido: una lettera seguita da 4 cifre.</p>
+      <p id="idError" class="text-sm text-red-600 mt-2 hidden">Formato non valido: una lettera seguita da 4 cifre (es. M0589), oppure PROVA.</p>
 
       <button id="loginBtn" class="mt-5 w-full rounded-xl bg-brand text-white font-semibold py-3 active:scale-[0.99] transition">
         Continua
@@ -162,6 +162,7 @@
             <option>TC Addome</option>
             <option>Angio-TC</option>
             <option>TC Torace</option>
+            <option>Stadiazione</option>
             <option>Altro</option>
           </select>
         </div>
@@ -240,6 +241,18 @@
         </div>
 
         <div>
+          <label for="diarioDipendenza" class="block text-sm font-medium mb-1.5">Riflettendo sui tuoi dubbi, in quali momenti ti sei sentito troppo dipendente dal tutor e quando sei riuscito a ragionare da solo?</label>
+          <textarea id="diarioDipendenza" rows="3" class="w-full rounded-xl border border-slate-200 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand"></textarea>
+        </div>
+
+        <div>
+          <label for="diarioPiano" class="block text-sm font-medium mb-1.5">Qual è il tuo piano per la prossima settimana? Formulalo nella forma “Se mi troverò in difficoltà su X, farò Y”.</label>
+          <p class="text-xs text-slate-500 mb-2">Formato If-Then: <em>"Se mi troverò in difficoltà su X, farò Y."</em></p>
+          <textarea id="diarioPiano" rows="3" placeholder="Se mi troverò in difficoltà su…, allora farò…"
+                    class="w-full rounded-xl border border-slate-200 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand"></textarea>
+        </div>
+
+        <div>
           <p class="text-sm font-medium mb-1.5">Come valuti la tua autonomia rispetto alla settimana scorsa?</p>
           <div class="grid grid-cols-5 gap-2" role="radiogroup" aria-label="Autonomia">
             <button type="button" data-autonomia="1" role="radio" aria-checked="false" class="autonomia-btn choice-btn rounded-xl border border-slate-200 py-2 transition">
@@ -258,13 +271,6 @@
               <span class="block font-semibold">5</span><span class="block text-[10px] leading-tight font-normal">Molto maggiore</span>
             </button>
           </div>
-        </div>
-
-        <div>
-          <label for="diarioPiano" class="block text-sm font-medium mb-1.5">Piano per la prossima settimana</label>
-          <p class="text-xs text-slate-500 mb-2">Formato If-Then: <em>"Se mi troverò in difficoltà su X, farò Y."</em></p>
-          <textarea id="diarioPiano" rows="3" placeholder="Se mi troverò in difficoltà su…, allora farò…"
-                    class="w-full rounded-xl border border-slate-200 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand"></textarea>
         </div>
 
         <button type="submit" class="w-full rounded-xl bg-brand text-white font-semibold py-3 shadow-sm active:scale-[0.99] transition">
@@ -354,7 +360,7 @@ const KEYS = {
   server: 'tc_srl_server'  // ultimo stato questionari confermato dal server
 };
 
-const ID_REGEX = /^[A-Z][0-9]{4}$/;
+const ID_REGEX = /^(PROVA|[A-Z][0-9]{4})$/; // PROVA = account di test, esclusi dagli export
 
 /* =========================================================
    CONTENUTI
@@ -828,8 +834,9 @@ $('#formDiario').addEventListener('submit', async e => {
   const settimana = $('#diarioSettimana').value;
   const complessa = $('#diarioComplessa').value.trim();
   const piano = $('#diarioPiano').value.trim();
+  const dipendenza = $('#diarioDipendenza').value.trim();
 
-  if (!settimana || !complessa || !autonomiaSelezionata || !piano) {
+  if (!settimana || !complessa || !dipendenza || !autonomiaSelezionata || !piano) {
     toast('Compila tutti i campi per completare la riflessione.', 'warn');
     return;
   }
@@ -837,6 +844,7 @@ $('#formDiario').addEventListener('submit', async e => {
   const ok = await inviaDati('diario', {
     settimana: Number(settimana),
     proceduraComplessa: complessa,
+    dipendenzaVsAutonomia: dipendenza,
     autonomiaVsSettimanaScorsa: autonomiaSelezionata,
     pianoIfThen: piano
   });

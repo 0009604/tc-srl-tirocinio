@@ -5,7 +5,7 @@
      sempre in rete: la coda offline è gestita da index.html.
    Per aggiornare l'app, cambia il numero di versione CACHE.
    ========================================================= */
-const CACHE = 'tc-srl-v4';
+const CACHE = 'tc-srl-v5';
 
 const SHELL = [
   './',
