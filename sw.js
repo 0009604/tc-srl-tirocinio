@@ -5,13 +5,12 @@
      sempre in rete: la coda offline è gestita da index.html.
    Per aggiornare l'app, cambia il numero di versione CACHE.
    ========================================================= */
-const CACHE = 'tc-srl-v3';
+const CACHE = 'tc-srl-v4';
 
 const SHELL = [
   './',
   './index.html',
   './manifest.json',
-  './icon.svg',
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png',
